@@ -58,6 +58,17 @@ export default {
     filter: "Modpacks",
     defaultName: "Modpack",
     submitted: "Modpack installation submitted (prepare → game files → content)",
+    choice: {
+      title: "Matching instance found",
+      summary: "Modpack \"{pack}\"\nMC {mc} · {loader}\nMatched existing instance \"{existing}\"",
+      reasonSource: "The same modpack source is already installed; the existing instance can be updated.",
+      reasonName: "An instance with the same name already exists.",
+      reasonIdentity: "A local instance has the same game version and loader, but may be a different modpack.",
+      hint: "Update: reuse the existing directory and merge/overwrite pack content. New: keep the existing instance and create a new one with a _1/_2 suffix.",
+      update: "Update existing",
+      new: "Create new",
+      cancel: "Cancel",
+    },
   },
   modUpdated: "Updated {name}",
   backend: {

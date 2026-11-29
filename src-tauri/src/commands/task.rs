@@ -1,11 +1,15 @@
 //! 下载任务命令：注册与 spawn 在 task/ 域，命令只传参。
 
 use elytra_domain::error::CoreError;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tauri::AppHandle;
 
 use crate::sink::sink;
-use elytra_domain::game::modpack::{ModpackRequest, PackSource};
+use elytra_domain::game::modpack::{
+    cache_key, inspect_pack, resolve_version_meta, ModpackRequest, ModpackTarget, PackInspection,
+    PackSource,
+};
+use elytra_domain::persist::downloader_config;
 use elytra_domain::task::export::spawn_modpack_export;
 use elytra_domain::task::{
     self, files, model, modpack, repair, spawn_download, spawn_install_jdk, spawn_task_with_sink,
@@ -194,7 +198,18 @@ pub async fn get_task_version_scope(task_id: String) -> Option<TaskVersionScope>
             store::JobSpec::Files(task) => (task.version_dir_name, false),
             store::JobSpec::Repair { version_dir_name } => (version_dir_name, false),
             store::JobSpec::ModpackInstall(spec) => {
-                (sanitize_fs_name(&spec.request.name, "modpack"), true)
+                // 本地包目录名由包内清单决定；优先用只读解析结果，失败再退回请求名。
+                let parsed = match &spec.request.source {
+                    PackSource::Local { path } => inspect_pack(Path::new(path), &spec.request).ok(),
+                    PackSource::Online { .. } => None,
+                };
+                let version = match &spec.request.target {
+                    ModpackTarget::Existing { dir_name } => dir_name.clone(),
+                    ModpackTarget::New | ModpackTarget::Auto => parsed
+                        .map(|info| info.display_name)
+                        .unwrap_or_else(|| sanitize_fs_name(&spec.request.name, "modpack")),
+                };
+                (version, true)
             }
             store::JobSpec::InstallJdk { .. } | store::JobSpec::ExportModpack { .. } => {
                 return None
@@ -208,6 +223,146 @@ pub async fn get_task_version_scope(task_id: String) -> Option<TaskVersionScope>
 }
 
 // ── 整合包安装（单任务卡片，步骤表动态增长）──
+
+/// 本地整合包与既有实例的匹配原因。
+#[derive(serde::Serialize)]
+pub struct ModpackMatch {
+    pub dir_name: String,
+    /// source / name / identity
+    pub kind: String,
+}
+
+#[derive(serde::Serialize)]
+pub struct LocalModpackInspection {
+    pub inspection: PackInspection,
+    pub cache_key: String,
+    pub matched: Option<ModpackMatch>,
+}
+
+/// 本地导入前只读解析包内 JSON/JAR，并匹配同源/同名/同版本 loader 的本地实例。
+#[tauri::command]
+pub async fn inspect_local_modpack(path: String) -> Result<LocalModpackInspection, CoreError> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<LocalModpackInspection, CoreError> {
+        let path = PathBuf::from(path);
+        if !path.is_file() {
+            bail_key!(
+                "errors.task.modpackFileMissing",
+                "整合包文件不存在\n{}",
+                path.display()
+            );
+        }
+        let name = path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .filter(|stem| !stem.trim().is_empty())
+            .unwrap_or_else(|| "modpack".to_string());
+        let request = ModpackRequest {
+            name,
+            source: PackSource::Local {
+                path: path.display().to_string(),
+            },
+            icon_url: None,
+            target: ModpackTarget::Auto,
+        };
+        let inspection = inspect_pack(&path, &request)?;
+        let key = cache_key(&request);
+        let minecraft_dir = downloader_config().minecraft_dir_abs();
+        let matched = match_local_pack(&minecraft_dir, &inspection, &key);
+        Ok(LocalModpackInspection {
+            inspection,
+            cache_key: key,
+            matched,
+        })
+    })
+    .await
+    .map_err(common_err_ctx_key!(
+        "errors.version.read",
+        "读取整合包信息失败"
+    ))?
+}
+
+fn match_local_pack(
+    minecraft_dir: &Path,
+    inspection: &PackInspection,
+    cache_key: &str,
+) -> Option<ModpackMatch> {
+    let versions = minecraft_dir.join("versions");
+    if let Some(dir_name) = find_pack_marker(&versions, cache_key) {
+        return Some(ModpackMatch {
+            dir_name,
+            kind: "source".into(),
+        });
+    }
+    if versions.join(&inspection.display_name).is_dir() {
+        return Some(ModpackMatch {
+            dir_name: inspection.display_name.clone(),
+            kind: "name".into(),
+        });
+    }
+    find_identity_dir(&versions, &inspection.identity).map(|dir_name| ModpackMatch {
+        dir_name,
+        kind: "identity".into(),
+    })
+}
+
+/// 同 cache_key 的最新标记目录（用户选过“新建实例”时可能有多份）。
+fn find_pack_marker(versions: &Path, cache_key: &str) -> Option<String> {
+    let entries = std::fs::read_dir(versions).ok()?;
+    let mut best: Option<(u64, String)> = None;
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        if !dir.is_dir() {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(dir.join("elytra-pack.json")) else {
+            continue;
+        };
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
+            continue;
+        };
+        if value["cache_key"].as_str() != Some(cache_key) {
+            continue;
+        }
+        let mtime = std::fs::metadata(&dir)
+            .and_then(|meta| meta.modified())
+            .ok()
+            .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|duration| duration.as_secs())
+            .unwrap_or(0);
+        if best
+            .as_ref()
+            .is_none_or(|(best_mtime, _)| mtime > *best_mtime)
+        {
+            best = Some((mtime, entry.file_name().to_string_lossy().into_owned()));
+        }
+    }
+    best.map(|(_, id)| id)
+}
+
+fn find_identity_dir(versions: &Path, identity: &str) -> Option<String> {
+    if identity.is_empty() {
+        return None;
+    }
+    let entries = std::fs::read_dir(versions).ok()?;
+    for entry in entries.flatten() {
+        if !entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false) {
+            continue;
+        }
+        let id = entry.file_name().to_string_lossy().into_owned();
+        let (mc, loader, version) = resolve_version_meta(&entry.path(), &id);
+        let local = if loader == "vanilla" {
+            mc
+        } else if let Some(version) = version {
+            format!("{mc}-{loader}-{version}")
+        } else {
+            format!("{mc}-{loader}")
+        };
+        if local == identity {
+            return Some(id);
+        }
+    }
+    None
+}
 
 /// 安装整合包（自动嗅探 Modrinth / CurseForge / MultiMC·Prism / HMCL / MCBBS / PCL / 完整目录，不按扩展名判断）：单任务承载 包体下载/解析 → 本体+ModLoader → 内容+覆盖解压；恢复 = 重跑整卡（各环节幂等），返回任务 id。
 #[tauri::command]
@@ -267,6 +422,37 @@ mod tests {
         store::JobSpec::Repair {
             version_dir_name: "26.2".into(),
         }
+    }
+
+    #[test]
+    fn local_modpack_match_prefers_source_then_name() {
+        let mc = tempfile::tempdir().unwrap();
+        let versions = mc.path().join("versions");
+        let old = versions.join("Old-1.0");
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(
+            old.join("elytra-pack.json"),
+            r#"{"cache_key":"key-source","mc_version":"1.21.1"}"#,
+        )
+        .unwrap();
+        let inspection = PackInspection {
+            name: "Pack".into(),
+            version: "v1.0".into(),
+            mc_version: "1.21.1".into(),
+            loader: None,
+            optifine: None,
+            display_name: "Pack-1.0".into(),
+            identity: "1.21.1".into(),
+        };
+        let matched = match_local_pack(mc.path(), &inspection, "key-source").unwrap();
+        assert_eq!(matched.kind, "source");
+        assert_eq!(matched.dir_name, "Old-1.0");
+
+        let named = versions.join("Pack-1.0");
+        std::fs::create_dir_all(&named).unwrap();
+        let matched = match_local_pack(mc.path(), &inspection, "other").unwrap();
+        assert_eq!(matched.kind, "name");
+        assert_eq!(matched.dir_name, "Pack-1.0");
     }
 
     /// 本进程创建的 running 快照属于当前会话，不得作为「上次未完成」返回；跨进程残留仍须返回。

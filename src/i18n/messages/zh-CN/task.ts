@@ -58,6 +58,17 @@ export default {
     filter: "整合包",
     defaultName: "整合包",
     submitted: "已提交整合包安装（准备 → 游戏本体 → 内容）",
+    choice: {
+      title: "已存在相同实例",
+      summary: "整合包「{pack}」\nMC {mc} · {loader}\n匹配到现有实例「{existing}」",
+      reasonSource: "已安装同一来源的整合包，可复用该实例更新内容。",
+      reasonName: "本地已有同名实例，可复用或新建。",
+      reasonIdentity: "本地已有相同游戏版本与 loader 的实例，但可能是不同的整合包。",
+      hint: "更新：复用现有目录并覆盖/补齐整合包内容；新建：保留现有实例，用 _1/_2 后缀创建新实例。",
+      update: "更新现有实例",
+      new: "新建实例",
+      cancel: "取消",
+    },
   },
   modUpdated: "已更新 {name}",
   backend: {

@@ -1,6 +1,7 @@
 // 整合包安装入口（薄封装 install_modpack）：后端按来源分流——local 直读用户选定文件，online 走多源下载并缓存到 config_dir()/modpacks；格式由后端嗅探（Modrinth / CurseForge / MultiMC / HMCL / MCBBS / PCL / 完整目录），前端不询问。
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { reactive } from "vue";
 import { errMsg } from "../../utils/error";
 import { showToast } from "../../utils/toast";
 import { activePath } from "../config/gameDirs";
@@ -35,19 +36,81 @@ export type ModpackSource =
   | { type: "local"; path: string }
   | { type: "online"; url: string; sha1?: string; size?: number };
 
+/** 安装目标（镜像 Rust `game::modpack::ModpackTarget`，serde tag = "mode"）。 */
+export type ModpackTarget =
+  | { mode: "auto" }
+  | { mode: "existing"; dir_name: string }
+  | { mode: "new" };
+
 export interface ModpackInstallRequest {
   name: string;
   source: ModpackSource;
   icon_url?: string | null;
+  target?: ModpackTarget;
 }
 
-export async function installModpack(request: ModpackInstallRequest): Promise<string> {
+export interface ModpackLoader {
+  kind: string;
+  version: string;
+}
+
+export interface PackInspection {
+  name: string;
+  version: string;
+  mc_version: string;
+  loader: ModpackLoader | null;
+  optifine: string | null;
+  display_name: string;
+  identity: string;
+}
+
+export type ModpackMatchKind = "source" | "name" | "identity";
+
+export interface LocalModpackInspection {
+  inspection: PackInspection;
+  cache_key: string;
+  matched: { dir_name: string; kind: ModpackMatchKind } | null;
+}
+
+export type ModpackChoiceMode = "update" | "new" | null;
+
+/** 等待用户选择更新/新建；由全局 ModpackChoiceDialog 消费。 */
+export const modpackChoice = reactive({
+  open: false,
+  inspection: null as PackInspection | null,
+  existing: "",
+  kind: "source" as ModpackMatchKind,
+  resolve: null as ((mode: ModpackChoiceMode) => void) | null,
+});
+
+export function resolveModpackChoice(mode: ModpackChoiceMode) {
+  const resolve = modpackChoice.resolve;
+  modpackChoice.open = false;
+  modpackChoice.resolve = null;
+  resolve?.(mode);
+}
+
+function askModpackChoice(match: LocalModpackInspection): Promise<ModpackChoiceMode> {
+  // vue-tsc 的 lib target 未声明 Promise.withResolvers；这里用构造器保存 resolver。
+  return new Promise((resolve) => {
+    modpackChoice.inspection = match.inspection;
+    modpackChoice.existing = match.matched?.dir_name ?? "";
+    modpackChoice.kind = match.matched?.kind ?? "source";
+    modpackChoice.resolve = resolve;
+    modpackChoice.open = true;
+  });
+}
+
+export async function installModpack(
+  request: ModpackInstallRequest,
+  scopeName?: string,
+): Promise<string> {
   const taskId = await invoke<string>("install_modpack", { request });
   registerTaskName(taskId, request.name);
-  // 版本目录在包解析前未知：领域层固定为 `{净化包名}-{mc}`（冲突 `_{n}`）。
+  // 版本目录由包内清单决定；scopeName 用于启动保护与任务完成后的选中。
   registerTaskScope(taskId, {
     gameDir: activePath.value,
-    version: sanitizeFsName(request.name, "modpack"),
+    version: sanitizeFsName(scopeName ?? request.name, "modpack"),
     prefix: true,
   });
   return taskId;
@@ -60,12 +123,35 @@ export async function importLocalModpack(): Promise<string | null> {
       filters: [{ name: t("task.modpack.filter"), extensions: ["mrpack", "zip"] }],
     });
     if (!path) return null;
-    // 展示名取文件名去扩展名（后端计划/任务卡同用该名称）
+    // 展示名取文件名去扩展名（后端任务卡/缓存键同用该名称；实例名由包内清单决定）
     const fileName = String(path).split(/[\\/]/).pop() ?? t("task.modpack.defaultName");
     const name = fileName.replace(/\.(mrpack|zip)$/i, "") || t("task.modpack.defaultName");
-    await installModpack({ name, source: { type: "local", path: String(path) } });
+    const inspected = await invoke<LocalModpackInspection>("inspect_local_modpack", {
+      path: String(path),
+    });
+    let target: ModpackTarget = { mode: "auto" };
+    let scope = inspected.inspection.display_name;
+    if (inspected.matched) {
+      const mode = await askModpackChoice(inspected);
+      if (!mode) return null;
+      if (mode === "new") {
+        target = { mode: "new" };
+        scope = inspected.inspection.display_name;
+      } else if (inspected.matched.kind === "source") {
+        // 同源复用走 Auto：领域层按标记更新目录名
+        target = { mode: "auto" };
+        scope = inspected.inspection.display_name;
+      } else {
+        target = { mode: "existing", dir_name: inspected.matched.dir_name };
+        scope = inspected.matched.dir_name;
+      }
+    }
+    await installModpack(
+      { name, source: { type: "local", path: String(path) }, target },
+      scope,
+    );
     showToast(t("task.modpack.submitted"));
-    return name;
+    return inspected.inspection.display_name;
   } catch (e) {
     showToast(errMsg(e));
     return null;

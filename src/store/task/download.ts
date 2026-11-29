@@ -133,7 +133,9 @@ export function taskBlockingVersion(version: string, gameDir: string): string | 
     const scope = taskScopes.get(task.taskId);
     if (!scope || scope.gameDir !== gameDir) continue;
     const hit = scope.prefix
-      ? version === scope.version || version.startsWith(`${scope.version}-`)
+      ? version === scope.version
+        || version.startsWith(`${scope.version}-`)
+        || version.startsWith(`${scope.version}_`)
       : version === scope.version;
     if (hit) return taskLabel(task);
   }

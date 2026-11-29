@@ -9,6 +9,7 @@ import { prefetchTabPages } from "./router";
 import TitleBar from "./component/common/TitleBar.vue";
 import AlertDialog from "./component/common/AlertDialog.vue";
 import UpdateDownloadDialog from "./component/common/UpdateDownloadDialog.vue";
+import ModpackChoiceDialog from "./component/download/ModpackChoiceDialog.vue";
 import CheckToggle from "./component/common/CheckToggle.vue";
 import { dlState, ensureListen, waitingUser, decideWaitingTask, type TaskKind } from "./store/task/download";
 import { ensureAutoTasksListen, lastAutoTasksFinished } from "./store/config/autoTasks";
@@ -416,6 +417,7 @@ onUnmounted(() => {
     </AlertDialog>
 
     <UpdateDownloadDialog />
+    <ModpackChoiceDialog />
 
     <AlertDialog
       v-model="alertState.show"
