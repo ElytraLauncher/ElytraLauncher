@@ -2130,8 +2130,8 @@ dependencies = [
 
 [[package]]
 name = "elytra-domain"
-version = "0.2.1"
-source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.1#f89a2a2907487f32d3033474330c60486a3c3fa2"
+version = "0.2.2"
+source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.2#215c4e70b3b8912bc773c54f35f639c9bd713aaf"
 dependencies = [
  "base64 0.22.1",
  "chacha20poly1305 0.11.0",
@@ -2164,8 +2164,8 @@ dependencies = [
 
 [[package]]
 name = "elytra-dto"
-version = "0.2.1"
-source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.1#f89a2a2907487f32d3033474330c60486a3c3fa2"
+version = "0.2.2"
+source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.2#215c4e70b3b8912bc773c54f35f639c9bd713aaf"
 dependencies = [
  "elytra-domain",
  "elytra-map",
@@ -2178,8 +2178,8 @@ dependencies = [
 
 [[package]]
 name = "elytra-map"
-version = "0.2.1"
-source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.1#f89a2a2907487f32d3033474330c60486a3c3fa2"
+version = "0.2.2"
+source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.2#215c4e70b3b8912bc773c54f35f639c9bd713aaf"
 dependencies = [
  "elytra-domain",
  "fastanvil",
@@ -2197,8 +2197,8 @@ dependencies = [
 
 [[package]]
 name = "elytra-online"
-version = "0.2.1"
-source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.1#f89a2a2907487f32d3033474330c60486a3c3fa2"
+version = "0.2.2"
+source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.2#215c4e70b3b8912bc773c54f35f639c9bd713aaf"
 dependencies = [
  "easytier",
  "easytier-core",
@@ -2214,8 +2214,8 @@ dependencies = [
 
 [[package]]
 name = "elytra-seedmap"
-version = "0.2.1"
-source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.1#f89a2a2907487f32d3033474330c60486a3c3fa2"
+version = "0.2.2"
+source = "git+https://github.com/ElytraLauncher/elytra-core?tag=v0.2.2#215c4e70b3b8912bc773c54f35f639c9bd713aaf"
 dependencies = [
  "cc",
  "elytra-domain",
