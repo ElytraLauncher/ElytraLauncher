@@ -67,7 +67,7 @@ use commands::loader::{
     get_optifine_versions, get_quilt_versions,
 };
 use commands::map::{
-    find_map_biome, find_map_folder_biome, find_map_slime_chunks, get_map_block,
+    clear_map_caches, find_map_biome, find_map_folder_biome, find_map_slime_chunks, get_map_block,
     get_map_folder_block, get_map_folder_info, get_map_folder_players, get_map_folder_tile,
     get_map_players, get_map_slime_chunks, get_map_tile, get_map_world_info, list_map_biomes,
     list_map_folder_biomes, list_map_folder_regions, list_map_regions, resolve_map_folders,
@@ -333,6 +333,7 @@ pub fn run() {
             auto_activate_version,
             list_worlds,
             get_world_icon,
+            clear_map_caches,
             get_map_world_info,
             get_map_players,
             list_map_regions,

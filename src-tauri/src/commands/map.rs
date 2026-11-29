@@ -34,6 +34,12 @@ pub struct MapBlockInfo {
     pub biome: Option<String>,
 }
 
+/// 清空世界预览的 region/chunk/群系/覆盖层解析缓存；前端离开预览时调用。
+#[tauri::command]
+pub fn clear_map_caches() {
+    elytra_map::clear_world_caches();
+}
+
 fn world_root(version_name: &str, world_name: &str) -> Result<PathBuf, CoreError> {
     if !is_simple_name(version_name) {
         bail_key!(

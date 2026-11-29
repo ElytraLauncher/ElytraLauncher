@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 世界预览视图：真实 region 地图 + 维度/可调最大 Y 俯视 + 浮动面板。
 // 全页与工具箱详情共用，路径由调用方解析后传入。
-import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   ChevronDown,
@@ -21,6 +21,7 @@ import {
   Users,
 } from "@lucide/vue";
 import {
+  clearMapCaches,
   findMapBiome,
   findMapFolderBiome,
   findMapSlimeChunks,
@@ -469,6 +470,10 @@ onMounted(() => {
   if (!folderMode.value) {
     document.querySelector<HTMLElement>(".main-content")?.scrollTo({ top: 0 });
   }
+});
+
+onUnmounted(() => {
+  void clearMapCaches().catch(() => {});
 });
 
 watch(

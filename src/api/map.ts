@@ -238,3 +238,8 @@ export function findMapFolderBiome(
     centerZ,
   });
 }
+
+/** 清空世界预览的后端解析缓存（离开预览时调用）。 */
+export function clearMapCaches(): Promise<void> {
+  return invoke("clear_map_caches");
+}
