@@ -43,7 +43,7 @@
 - 英文模式下逐页无中文残留（白名单除外：注册 id、日志、外部数据）。
 - 下载/安装/登录/启动四条主链路的步骤名、任务名、错误首行均为英文。
 - 1008×648 固定窗口下英文布局不溢出、不截断关键按钮。
-- `pnpm build`、`npx vue-tsc --noEmit`、`pnpm lint:css`、`cargo check --lib`、`cargo clippy --lib`、`cargo test --lib -- --test-threads=1` 全部通过。
+- `pnpm build`、`pnpm exec vue-tsc --noEmit`、`pnpm lint:css`、`cargo check --lib`、`cargo clippy --lib`、`cargo test --lib -- --test-threads=1` 全部通过。
 - `scripts/i18n-check.mjs` 在 CI 与本地均通过。
 
 ## 2. 现状盘点
@@ -575,7 +575,7 @@ err_key_ctx!("errors.download.failed", ("name", name); "下载 {} 失败", name)
 - 重点：TitleBar 5 个 tab、设置侧栏 6 项、任务卡片步骤名、资源详情依赖链、工具页长描述、弹窗按钮。
 - 交互：切换语言不重启 → 当前页即时刷新；重启后保持；`auto` 在系统英文下默认英文。
 - 运行时：真实下载一个版本（或复用测试环境），步骤名/错误提示英文；旧快照任务仍可显示。
-- 构建：`npx vue-tsc --noEmit`、`pnpm build`、`pnpm lint:css`、`cargo check --lib`、`cargo clippy --lib`、`cargo test --lib -- --test-threads=1`。
+- 构建：`pnpm exec vue-tsc --noEmit`、`pnpm build`、`pnpm lint:css`、`cargo check --lib`、`cargo clippy --lib`、`cargo test --lib -- --test-threads=1`。
 
 ## 9. 风险与对策
 
@@ -609,7 +609,7 @@ err_key_ctx!("errors.download.failed", ("name", name); "下载 {} 失败", name)
 - [ ] 9 个页面在 `en-US` 下无裸中文（白名单除外）。
 - [ ] 下载/安装/登录/启动主链路：任务名、步骤名、阶段名、错误首行为英文。
 - [ ] 旧快照恢复的任务名、旧错误字符串可正常显示（回退原文，不崩、不显示 raw key）。
-- [ ] `pnpm i18n:check`、`npx vue-tsc --noEmit`、`pnpm build`、`pnpm lint:css` 通过。
+- [ ] `pnpm i18n:check`、`pnpm exec vue-tsc --noEmit`、`pnpm build`、`pnpm lint:css` 通过。
 - [ ] `cargo check --lib`、`cargo clippy --lib`、`cargo test --lib -- --test-threads=1` 通过。
 - [ ] 英文布局在 1008×648 下无关键控件溢出。
 - [ ] 术语表与 README 英文版一致；发布截图更新。

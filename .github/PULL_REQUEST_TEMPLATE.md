@@ -14,7 +14,7 @@
 - [ ] `cd src-tauri && cargo check`
 - [ ] `cd src-tauri && cargo clippy --lib`（零警告）
 - [ ] `cd src-tauri && cargo test --lib -- --test-threads=1`
-- [ ] `npx vue-tsc --noEmit`
+- [ ] `pnpm exec vue-tsc --noEmit`
 - [ ] `pnpm lint:css`
 - [ ] `pnpm i18n:check`
 - [ ] 改动涉及 Rust 数据结构时已重跑 `cargo run --bin gen_ts --features gen-ts`

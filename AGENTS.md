@@ -82,7 +82,7 @@ cd ../elytra-core && cargo test -p elytra-domain --test tool_download
 cd ../elytra-core && cargo test -p elytra-online --test online_diag
 cd ../elytra-core && cargo test -p elytra-dto --test shape
 cd ../elytra-core && JAVA_HOME=<jdk> cargo test -p elytra-domain --lib -- --ignored --test-threads=1 matrix   # ModLoader 安装矩阵（报告落 crates/domain/target/e2e-loader/）
-npx vue-tsc --noEmit    # 前端全量类型检查
+pnpm exec vue-tsc --noEmit    # 前端全量类型检查
 ```
 
 **网络测试**（真实外网，离线环境可失败）：`fetch_asset_index_end_to_end`、`count_assets_all_end_to_end`、`global_client_uses_system_proxy_when_enabled`、`bmclapi_optifine_real_download`（`#[ignore]`）。

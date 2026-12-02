@@ -29,7 +29,7 @@ cargo clippy --lib                       # 保持零警告
 cargo test --lib -- --test-threads=1     # 必须串行（并行会因共享配置与网络抖动偶发失败）
 
 cd ..
-npx vue-tsc --noEmit                     # 前端类型检查
+pnpm exec vue-tsc --noEmit                     # 前端类型检查
 pnpm lint:css                            # CSS 兼容性检查
 pnpm i18n:check                          # 语言包校验（缺 key / 占位符不一致 / 裸中文）
 ```

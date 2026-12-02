@@ -29,7 +29,7 @@ cargo clippy --lib                       # keep zero warnings
 cargo test --lib -- --test-threads=1     # must run serially (shared config + network flakiness)
 
 cd ..
-npx vue-tsc --noEmit                     # frontend type check
+pnpm exec vue-tsc --noEmit                     # frontend type check
 pnpm lint:css                            # CSS compatibility check
 pnpm i18n:check                          # locale validation (missing keys / placeholder mismatch / raw Chinese)
 ```
