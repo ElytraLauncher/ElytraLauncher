@@ -69,7 +69,7 @@
 
 | 平台 | 产物 | 说明 |
 |---|---|---|
-| 🪟 Windows | `-setup.exe`（NSIS）· `.msi` · 便携 `.zip` | 安装位置自选（NSIS 默认 `%LOCALAPPDATA%`，MSI 默认 `Program Files`）；zip 解压即用 |
+| 🪟 Windows | 便携 `.zip` | 解压即用，无需安装 |
 | 🍎 macOS | universal `.dmg` | 需要 macOS 13+；未公证签名，首次打开需 **右键 → 打开** |
 | 🐧 Linux | `.AppImage` · `.deb` · `.rpm` · 便携 `.tar.gz` | 构建于 Ubuntu 22.04（glibc 2.35+） |
 
@@ -77,19 +77,16 @@
 
 | 形式 | 卸载方式 | 启动器配置（`Elytra/`） |
 |---|---|---|
-| 🪟 NSIS 安装版 | 自带卸载器 | 勾选「Delete the application data」删除（默认不删除）；位置 `%APPDATA%\Elytra` |
-| 🪟 MSI 安装版 | 自带卸载器 | **不清理**，需手动删除 `%APPDATA%\Elytra` |
 | 🪟 便携 zip | 删除解压后文件 | 手动删除 `%APPDATA%\Elytra` |
 | 🍎 macOS | 删除 `Elytra Launcher.app` | 手动删除 `~/Library/Application Support/Elytra` |
 | 🐧 deb / rpm | 包管理器卸载 | **不清理**，手动删除 `~/.local/share/Elytra` |
 | 🐧 AppImage / tar.gz | 删除文件 / 目录 | 手动删除 `~/.local/share/Elytra` |
 
-- Windows 的安装版与便携版**共用同一份配置**（都在 `%APPDATA%\Elytra`）
-- **卸载不会删除游戏数据**：安装目录只做非递归删除（目录非空即保留），手动指定的游戏目录更不在清理范围内
+- Windows 配置固定位于 `%APPDATA%\Elytra`，删除程序不影响配置与游戏目录
 
 ## 🚀 快速开始
 
-1. **准备游戏目录** — 版本、Mod 与存档均存放于游戏目录（`.minecraft`）。Windows 安装版默认位于启动器目录旁；若为空（MSI 安装至只读的 `Program Files`、macOS、Linux），请在「实例管理」页选择「添加已有游戏目录」
+1. **准备游戏目录** — 版本、Mod 与存档均存放于游戏目录（`.minecraft`）。Windows 便携版默认位于启动器目录旁；macOS、Linux 或目录为空时，请在「实例管理」页选择「添加已有游戏目录」
 2. **下载游戏** — 进入「资源中心 → 原版游戏」选择版本；展开详情可同时添加 ModLoader（Fabric / Quilt / Forge / NeoForge / OptiFine），点击「开始下载」，下载进度可在「任务中心」查看
 3. **登录（可选）** — 启动页顶部可切换「微软 / 离线 / 第三方」；离线模式使用固定随机 Steve/Alex 皮肤，支持单机游玩
 4. **启动游戏** — 在启动页选中版本并点击「启动」。若提示未找到 Java，请前往「设置 → 启动设置 → Java 运行时」扫描本机 JDK，或点击「下载缺失 JDK」自动安装
@@ -165,7 +162,7 @@ cargo test --test tool_download                    # 工具箱下载器集成测
   - Windows：`%APPDATA%\Elytra`
   - macOS：`~/Library/Application Support/Elytra`
   - Linux：`$XDG_DATA_HOME/Elytra`（缺省 `~/.local/share/Elytra`）
-- 📁 游戏目录：Windows 默认为启动器目录旁（便携，整目录拷走即迁移）；安装目录只读（如 MSI 装到 `Program Files`）或 macOS / Linux 时需手动指定
+- 📁 游戏目录：Windows 默认为启动器目录旁（便携，整目录拷走即迁移）；macOS / Linux 时需手动指定
 - 🧪 开发与测试进程的配置在 exe 旁 `Elytra/`，与正式安装隔离
 
 ## 🔒 隐私与网络
@@ -183,7 +180,7 @@ cargo test --test tool_download                    # 工具箱下载器集成测
 | Fabric/Quilt + OptiFine | 依赖 OptiFabric 桥接，兼容性有限；1.21+ 组合隐藏并报错。建议 Sodium + Iris，或原版/Forge + OptiFine。 |
 | 跨网联机 | 依赖 EasyTier 协调节点（可在设置中更换）；默认仅直连，双方网络无法打洞时需在设置中临时允许中继；MC 26.2 离线账号需走「局域网发现」，手动填 IP 可能报无效会话。 |
 | macOS | 未公证签名，首次打开需右键 → 打开；需要 macOS 13+。 |
-| Windows 卸载 | MSI 不清理 `%APPDATA%\Elytra`；NSIS 默认保留应用数据；两者都不会删除游戏目录。 |
+| Windows 卸载 | 删除解压目录不会清理 `%APPDATA%\Elytra` 与游戏目录，需手动处理。 |
 | Windows 便携版 | 依赖系统 WebView2（Windows 10/11 通常已内置）。 |
 | Linux | 构建于 Ubuntu 22.04（glibc 2.35+）；便携版依赖系统 WebKitGTK。系统托盘为可选功能，需 `libappindicator-gtk3` 或 `libayatana-appindicator-gtk3`，缺失时自动降级（关闭窗口即退出）。 |
 | 皮肤衣柜 | 仅微软账号可进入；离线模式使用固定默认皮肤。 |

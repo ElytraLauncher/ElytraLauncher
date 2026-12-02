@@ -39,9 +39,7 @@
       "rpm",
       "appimage",
       "app",
-      "dmg",
-      "nsis",
-      "msi"
+      "dmg"
     ],
     "publisher": "BridgeFishDev",
     "homepage": "https://github.com/nefelibetas/ElytraLauncher",
@@ -58,11 +56,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "windows": {
-      "nsis": {
-        "installerHooks": "./windows/hooks.nsh"
-      }
-    },
     "macOS": {
       "minimumSystemVersion": "13.0"
     }

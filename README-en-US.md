@@ -67,7 +67,7 @@ Grab the artifact for your platform from [Releases](https://github.com/nefelibet
 
 | Platform | Artifact | Notes |
 |---|---|---|
-| 🪟 Windows | `-setup.exe` (NSIS) · `.msi` · portable `.zip` | Install location is selectable (NSIS defaults to `%LOCALAPPDATA%`, MSI to `Program Files`); the zip runs as-is |
+| 🪟 Windows | portable `.zip` | Unzip and run — no installation needed |
 | 🍎 macOS | universal `.dmg` | Requires macOS 13+; ad-hoc signed, **right-click → Open** on first launch |
 | 🐧 Linux | `.AppImage` · `.deb` · `.rpm` · portable `.tar.gz` | Built on Ubuntu 22.04 (glibc 2.35+) |
 
@@ -75,19 +75,16 @@ Grab the artifact for your platform from [Releases](https://github.com/nefelibet
 
 | Form | Uninstall | Launcher config (`Elytra/`) |
 |---|---|---|
-| 🪟 NSIS install | bundled uninstaller | Removed only when "Delete the application data" is checked (unchecked by default); lives in `%APPDATA%\Elytra` |
-| 🪟 MSI install | bundled uninstaller | **Kept** — delete `%APPDATA%\Elytra` manually |
 | 🪟 portable zip | delete the folder | Delete `%APPDATA%\Elytra` manually |
 | 🍎 macOS | delete `Elytra Launcher.app` | Delete `~/Library/Application Support/Elytra` manually |
 | 🐧 deb / rpm | your package manager | **Kept** — delete `~/.local/share/Elytra` manually |
 | 🐧 AppImage / tar.gz | delete file / folder | Delete `~/.local/share/Elytra` manually |
 
-- All Windows forms (installer or portable) **share one config** in `%APPDATA%\Elytra`
-- **Uninstalling never removes game data**: install directories are removed non-recursively (non-empty folders survive), and game folders you point elsewhere are never touched
+- Windows keeps its config in `%APPDATA%\Elytra`; deleting the program does not affect config or game data
 
 ## 🚀 Quick Start
 
-1. **Set up a game directory** — versions, mods and worlds all live in the game directory (`.minecraft`). Windows installs default to a folder next to the launcher; if none exists (MSI installs into the read-only `Program Files`, macOS, Linux), add one from the Instance Management page
+1. **Set up a game directory** — versions, mods and worlds all live in the game directory (`.minecraft`). Windows portable builds default to a folder next to the launcher; on macOS / Linux or when it is empty, add one from the Instance Management page
 2. **Download the game** — open Content Hub → Vanilla and pick a version; the expanded details also let you add ModLoaders (Fabric / Quilt / Forge / NeoForge / OptiFine). Click "Start download" and track it in the Task Center
 3. **Sign in (optional)** — switch between Microsoft / offline / third-party accounts at the top of the launch page; offline mode uses a fixed random Steve/Alex skin and supports single-player
 4. **Launch the game** — select the version on the launch page and click "Launch". If no Java runtime is found, open Settings → Launch → Java runtime to scan for local JDKs or install the managed runtime in one click
@@ -163,7 +160,7 @@ See 📖 [AGENTS.md](AGENTS.md) (repository development guide).
   - Windows: `%APPDATA%\Elytra`
   - macOS: `~/Library/Application Support/Elytra`
   - Linux: `$XDG_DATA_HOME/Elytra` (defaults to `~/.local/share/Elytra`)
-- 📁 Game directory: defaults next to the launcher on Windows (portable, move the whole folder to migrate); specify manually when the install directory is read-only (e.g. MSI into `Program Files`) or on macOS / Linux
+- 📁 Game directory: defaults next to the launcher on Windows (portable, move the whole folder to migrate); specify manually on macOS / Linux
 - 🧪 Dev / test processes keep their config next to the executable (`Elytra/`), isolated from a normal install
 
 ## 🔒 Privacy & Network
@@ -181,7 +178,7 @@ See 📖 [AGENTS.md](AGENTS.md) (repository development guide).
 | Fabric/Quilt + OptiFine | Requires the OptiFabric bridge and has limited compatibility; the combination is hidden with an error on 1.21+. Sodium + Iris, or vanilla/Forge + OptiFine, is recommended. |
 | Cross-network LAN play | Depends on an EasyTier coordination node (configurable); direct-only by default, so relay must be temporarily enabled in settings when the two networks cannot punch through; offline accounts on MC 26.2 must use LAN discovery, and a manually entered IP may report an invalid session. |
 | macOS | Not notarized; first launch requires right-click → Open. macOS 13+. |
-| Windows uninstall | MSI does not remove `%APPDATA%\Elytra`; NSIS keeps app data by default; neither removes the game directory. |
+| Windows uninstall | Deleting the unzipped folder does not remove `%APPDATA%\Elytra` or the game directory. |
 | Windows portable build | Requires the system WebView2 runtime (usually present on Windows 10/11). |
 | Linux | Built on Ubuntu 22.04 (glibc 2.35+); the portable build depends on the system WebKitGTK. The tray icon is optional and requires `libappindicator-gtk3` or `libayatana-appindicator-gtk3`; when missing it degrades gracefully (closing the window quits the app). |
 | Skin wardrobe | Only available for Microsoft accounts; offline mode uses a fixed default skin. |
