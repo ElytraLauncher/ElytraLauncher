@@ -3,15 +3,15 @@ name: Release
 # 唯一触发方式：推 v* tag（手动 dispatch 仅供维护者按需重跑，产物只落 Actions artifacts）。
 # 工具链版本一律取自 mise.toml（node / pnpm / rust / protoc），本文件不写死版本号。
 #
-# 四个 job：
-#   check   验证门（复用 check.yml）：frontend 平台无关检查（只跑一次）+ Windows 全量 clippy/test
-#           + Linux/macOS clippy（覆盖平台 cfg 分支；test 仍只在 Windows）
-#   prepare needs check：tag 上创建草稿 Release（唯一创建点，避免三平台并发 create 竞争）
+# tag 只指向已合入 main 的提交，进 main 前必经 CI 验证，发布不再重复跑验证门。
+#
+# 三个 job：
+#   prepare  tag 上创建草稿 Release（唯一创建点，避免三平台并发 create 竞争）
 #   build   needs prepare；三平台并行打包：
-#             Windows  便携 zip + NSIS + MSI
+#             Windows  便携 zip（不再产出 NSIS/MSI 安装包）
 #             macOS    universal dmg（ad-hoc 签名：Apple Silicon 上未签名二进制无法启动）
 #             Linux    AppImage + deb + rpm + 便携 tar.gz（固定 ubuntu-22.04，取该发行版的 glibc 下限）
-#   publish needs [prepare, build]：三平台产物齐了且验证门通过，生成 release.json
+#   publish needs [prepare, build]：三平台产物齐了，生成 release.json
 #             （静态更新清单：版本 / 说明 / 产物文件列表）后把草稿 Release 转正；任一环节失败 Release 停在草稿
 #
 # 想重跑同版本：`git tag -f v1.0.0 <新提交> && git push -f origin v1.0.0`
@@ -25,13 +25,8 @@ permissions:
   contents: write # gh release create/upload/edit 需要
 
 jobs:
-  check:
-    name: 验证门
-    uses: ./.github/workflows/check.yml
-
   prepare:
     name: 创建草稿 Release
-    needs: check
     runs-on: ubuntu-latest
     steps:
       # 唯一创建点：三平台 build 并行时各自 `gh release create` 会互相竞争（先 view 再 create 仍有竞态）
@@ -55,7 +50,8 @@ jobs:
         include:
           - name: windows-x64
             os: windows-latest
-            bundles: nsis,msi
+            # Windows 只发便携 zip，不再产出 NSIS/MSI 安装包
+            bundles: none
             mise_rustup_home: 'C:\Users\runneradmin\AppData\Local\mise\rustup'
           - name: macos-universal
             os: macos-latest
@@ -151,7 +147,12 @@ jobs:
 
       - name: pnpm tauri build
         shell: bash
-        run: pnpm tauri build --bundles ${{ matrix.bundles }} ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+        run: |
+          if [ "${{ matrix.bundles }}" = "none" ]; then
+            pnpm tauri build --no-bundle ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+          else
+            pnpm tauri build --bundles ${{ matrix.bundles }} ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+          fi
 
       - name: 收集产物 → artifacts/（Windows）
         if: runner.os == 'Windows'
@@ -162,10 +163,6 @@ jobs:
           # 便携版：Tauri 不产出，取 cargo 的裸 exe（前端资源已内嵌；运行需系统有 WebView2）
           Compress-Archive -Path "src-tauri/target/release/Elytra Launcher.exe" `
             -DestinationPath "artifacts/Elytra-Launcher-${V}-windows-x64-portable.zip"
-          Copy-Item (Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe").FullName `
-            "artifacts/Elytra-Launcher-${V}-windows-x64-setup.exe"
-          Copy-Item (Get-ChildItem "src-tauri/target/release/bundle/msi/*.msi").FullName `
-            "artifacts/Elytra-Launcher-${V}-windows-x64.msi"
 
       - name: 收集产物 → artifacts/（macOS）
         if: runner.os == 'macOS'
@@ -278,7 +275,7 @@ jobs:
           PY
           gh release upload "$TAG" release.json --clobber -R "$GITHUB_REPOSITORY"
 
-      - name: 取消草稿（验证门与三平台产物都通过才对外可见）
+      - name: 取消草稿（三平台产物齐了才对外可见）
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release edit "$GITHUB_REF_NAME" --draft=false -R "$GITHUB_REPOSITORY"
